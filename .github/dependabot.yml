@@ -9,6 +9,18 @@ updates:
     open-pull-requests-limit: 5
     commit-message:
       prefix: "deps"
+    cooldown:
+      default-days: 21
+      semver-major-days: 30
+      semver-minor-days: 21
+      semver-patch-days: 14
+    groups:
+      minor-and-patch:
+        patterns: ["*"]
+        update-types: ["minor", "patch"]
+      security:
+        applies-to: "security-updates"
+        patterns: ["*"]
 
   # GitHub Actions
   - package-ecosystem: "github-actions"
@@ -19,3 +31,11 @@ updates:
     open-pull-requests-limit: 5
     commit-message:
       prefix: "ci"
+    cooldown:
+      default-days: 21
+    groups:
+      actions:
+        patterns: ["*"]
+      actions-security:
+        applies-to: "security-updates"
+        patterns: ["*"]
