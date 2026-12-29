@@ -1,258 +1,61 @@
+import SwiftUI
+import SwiftUIToast
 import Testing
-@testable import SwiftUIToast
 
 struct ToastConfigurationTests {
-
-    // MARK: - Standard Configuration Tests
-
-    @Test("Standard configuration has expected default values")
-    func standardConfiguration() {
-        let config = ToastConfiguration.standard
-
-        #expect(config.position == .bottom)
-        #expect(config.duration == 3.0)
-        #expect(config.tapToDismiss == true)
-        #expect(config.dismissDelay == 0.2)
+    @Test("Presets keep the standard timing and respect the requested position")
+    func presetDefaults() {
+        expectDefaults(.init(position: .top, animation: .fade()), at: .top)
+        expectDefaults(.standard, at: .bottom)
+        expectDefaults(.bottom, at: .bottom)
+        expectDefaults(.top, at: .top)
+        expectDefaults(.bouncy(), at: .bottom)
+        expectDefaults(.bouncy(position: .top), at: .top)
+        expectDefaults(.fade(), at: .bottom)
+        expectDefaults(.fade(position: .top), at: .top)
+        expectDefaults(.flip(), at: .bottom)
+        expectDefaults(.flip(position: .top), at: .top)
     }
 
-    @Test("Standard configuration uses slide animation")
-    func standardConfigurationAnimation() {
-        let config = ToastConfiguration.standard
-        #expect(type(of: config.animation) == ToastAnimation.self)
+    @Test("Overriding the animation keeps the standard presentation settings")
+    func customAnimation() {
+        var animation = ToastAnimation.fade()
+        animation.animation = .linear(duration: 1)
+        animation.transition = .slide
+        let config = ToastConfiguration.with(animation: animation)
+
+        #expect(config.animation.animation == .linear(duration: 1))
+        expectDefaults(config, at: .bottom)
+        #expect(ToastConfiguration.standard.animation.animation == .easeInOut(duration: 0.35))
     }
 
-    // MARK: - Positional Configuration Tests
-
-    @Test("Top configuration has correct position and animation")
-    func topConfiguration() {
-        let config = ToastConfiguration.top
-
-        #expect(config.position == .top)
-        #expect(config.duration == 3.0)
-        #expect(config.tapToDismiss == true)
-    }
-
-    @Test("Bottom configuration has correct position and animation")
-    func bottomConfiguration() {
-        let config = ToastConfiguration.bottom
-
-        #expect(config.position == .bottom)
-        #expect(config.duration == 3.0)
-        #expect(config.tapToDismiss == true)
-    }
-
-    @Test("Top and bottom configurations have different positions")
-    func positionalDifference() {
-        let topConfig = ToastConfiguration.top
-        let bottomConfig = ToastConfiguration.bottom
-
-        #expect(topConfig.position != bottomConfig.position)
-    }
-
-    // MARK: - Animation Preset Tests
-
-    @Test("Bouncy configuration uses bounce animation")
-    func bouncyConfiguration() {
-        let config = ToastConfiguration.bouncy()
-
-        #expect(config.position == .bottom)
-        #expect(type(of: config.animation) == ToastAnimation.self)
-    }
-
-    @Test("Bouncy configuration accepts custom position")
-    func bouncyConfigurationWithPosition() {
-        let topBouncy = ToastConfiguration.bouncy(position: .top)
-        let bottomBouncy = ToastConfiguration.bouncy(position: .bottom)
-
-        #expect(topBouncy.position == .top)
-        #expect(bottomBouncy.position == .bottom)
-    }
-
-    @Test("Fade configuration uses fade animation")
-    func fadeConfiguration() {
-        let config = ToastConfiguration.fade()
-
-        #expect(config.position == .bottom)
-        #expect(type(of: config.animation) == ToastAnimation.self)
-    }
-
-    @Test("Fade configuration accepts custom position")
-    func fadeConfigurationWithPosition() {
-        let topFade = ToastConfiguration.fade(position: .top)
-        let bottomFade = ToastConfiguration.fade(position: .bottom)
-
-        #expect(topFade.position == .top)
-        #expect(bottomFade.position == .bottom)
-    }
-
-    @Test("Flip configuration uses flip animation")
-    func flipConfiguration() {
-        let config = ToastConfiguration.flip()
-
-        #expect(config.position == .bottom)
-        #expect(type(of: config.animation) == ToastAnimation.self)
-    }
-
-    @Test("Flip configuration accepts custom position")
-    func flipConfigurationWithPosition() {
-        let topFlip = ToastConfiguration.flip(position: .top)
-        let bottomFlip = ToastConfiguration.flip(position: .bottom)
-
-        #expect(topFlip.position == .top)
-        #expect(bottomFlip.position == .bottom)
-    }
-
-    // MARK: - With Animation Helper Tests
-
-    @Test("With animation helper creates configuration with custom animation")
-    func withAnimationHelper() {
-        let config = ToastConfiguration.with(animation: .scale())
-
-        #expect(config.position == .bottom) // Inherits from standard
-        #expect(type(of: config.animation) == ToastAnimation.self)
-    }
-
-    @Test("With animation helper preserves other standard defaults")
-    func withAnimationPreservesDefaults() {
-        let config = ToastConfiguration.with(animation: .bounce())
-
-        #expect(config.duration == 3.0)
-        #expect(config.tapToDismiss == true)
-        #expect(config.dismissDelay == 0.2)
-    }
-
-    // MARK: - Custom Configuration Tests
-
-    @Test("Custom configuration preserves all properties")
-    func customConfiguration() {
+    @Test("The public initializer preserves custom settings", arguments: [
+        (0.0, 0.0), (5.0, 0.5), (3600.0, 10.0), (3.0, -1.0)
+    ])
+    func customConfiguration(duration: Double, dismissDelay: Double) {
         let config = ToastConfiguration(
-            duration: 5.0,
+            duration: duration,
             position: .top,
             tapToDismiss: false,
-            dismissDelay: 0.5,
-            animation: .bounce()
+            dismissDelay: dismissDelay,
+            animation: .scale(scale: 0.5)
         )
 
-        #expect(config.duration == 5.0)
+        #expect(config.duration == duration)
         #expect(config.position == .top)
-        #expect(config.tapToDismiss == false)
-        #expect(config.dismissDelay == 0.5)
+        #expect(!config.tapToDismiss)
+        #expect(config.dismissDelay == dismissDelay)
+        #expect(config.animation.animation == .spring(duration: 0.35))
     }
 
-    @Test("Custom configuration with minimum values")
-    func customConfigurationMinimumValues() {
-        let config = ToastConfiguration(
-            duration: 0,
-            position: .bottom,
-            tapToDismiss: false,
-            dismissDelay: 0,
-            animation: .fade()
-        )
-
-        #expect(config.duration == 0)
-        #expect(config.dismissDelay == 0)
-        #expect(config.tapToDismiss == false)
-    }
-
-    @Test("Custom configuration with large values")
-    func customConfigurationLargeValues() {
-        let config = ToastConfiguration(
-            duration: 3600,
-            position: .top,
-            tapToDismiss: true,
-            dismissDelay: 10.0,
-            animation: .scale()
-        )
-
-        #expect(config.duration == 3600)
-        #expect(config.dismissDelay == 10.0)
-    }
-
-    // MARK: - Configuration Mutability Tests
-
-    @Test("Configuration properties can be modified")
-    func configurationMutability() {
-        var config = ToastConfiguration.standard
-
-        config.duration = 10.0
-        config.position = .top
-        config.tapToDismiss = false
-        config.dismissDelay = 1.0
-        config.animation = .bounce()
-
-        #expect(config.duration == 10.0)
-        #expect(config.position == .top)
-        #expect(config.tapToDismiss == false)
-        #expect(config.dismissDelay == 1.0)
-    }
-
-    @Test("Modifying one configuration doesn't affect another")
-    func configurationIndependence() {
-        var config1 = ToastConfiguration.standard
-        let config2 = ToastConfiguration.standard
-
-        config1.duration = 99.0
-
-        #expect(config1.duration == 99.0)
-        #expect(config2.duration == 3.0)
-    }
-
-    // MARK: - All Animation Types Tests
-
-    @Test("All preset configurations create valid configurations")
-    func allPresetConfigurations() {
-        let configs: [ToastConfiguration] = [
-            .standard,
-            .top,
-            .bottom,
-            .bouncy(),
-            .bouncy(position: .top),
-            .fade(),
-            .fade(position: .top),
-            .flip(),
-            .flip(position: .top),
-            .with(animation: .slide(edge: .bottom)),
-            .with(animation: .scale()),
-            .with(animation: .slideWithBounce(edge: .top))
-        ]
-
-        #expect(configs.count == 12)
-
-        for config in configs {
-            #expect(type(of: config) == ToastConfiguration.self)
-            #expect(config.duration > 0 || config.duration == 0)
-        }
-    }
-
-    // MARK: - Default Parameter Tests
-
-    @Test("Init uses default duration of 3.0")
-    func defaultDuration() {
-        let config = ToastConfiguration(
-            position: .bottom,
-            animation: .fade()
-        )
-
-        #expect(config.duration == 3.0)
-    }
-
-    @Test("Init uses default tapToDismiss of true")
-    func defaultTapToDismiss() {
-        let config = ToastConfiguration(
-            position: .bottom,
-            animation: .fade()
-        )
-
-        #expect(config.tapToDismiss == true)
-    }
-
-    @Test("Init uses default dismissDelay of 0.2")
-    func defaultDismissDelay() {
-        let config = ToastConfiguration(
-            position: .bottom,
-            animation: .fade()
-        )
-
-        #expect(config.dismissDelay == 0.2)
+    private func expectDefaults(
+        _ config: ToastConfiguration,
+        at position: ToastPosition,
+        sourceLocation: SourceLocation = #_sourceLocation
+    ) {
+        #expect(config.position == position, sourceLocation: sourceLocation)
+        #expect(config.duration == 3, sourceLocation: sourceLocation)
+        #expect(config.tapToDismiss, sourceLocation: sourceLocation)
+        #expect(config.dismissDelay == 0.2, sourceLocation: sourceLocation)
     }
 }
