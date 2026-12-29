@@ -44,9 +44,12 @@ SwiftUIToast is a toast notification library for SwiftUI with queue management a
 
 ### Testing
 
-Tests use Apple's `Testing` framework (not XCTest). Test files are in `Tests/SwiftUIToastTests/` with `AsyncExpectation.swift` providing:
-- `AsyncExpectation` actor for async test synchronization
-- `ToastObserver` class for Swift 6 compatible observation tracking
+Use Swift Testing in `Tests/SwiftUIToastTests/`.
+
+- Name the regression a test would catch. Skip it if the compiler or an existing test already catches it.
+- Exercise public APIs with `import SwiftUIToast`. Check FIFO for sequential requests and exactly-once delivery for accepted concurrent requests.
+- Use observation or SwiftUI lifecycle events to synchronize tests. Avoid fixed sleeps and unbounded loops.
+- Before merging or removing tests, verify that the remaining tests still catch the same bugs.
 
 ## Code Style
 
